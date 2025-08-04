@@ -1,0 +1,92 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+def ai_assisted_cost_control_chart(periods=12, seed=42,
+                                   out_path="Cost_Schedule_Performance_GL_MSc.png",
+                                   cpi_values=None, spi_values=None,
+                                   alert_threshold=0.95):
+    """
+    Creates a professional CPI/SPI monitoring chart with performance summary and watermark.
+
+    Parameters
+    ----------
+    periods : int
+        Number of project periods (if CPI/SPI arrays are not provided).
+    seed : int
+        Random seed for generating synthetic CPI/SPI values.
+    out_path : str
+        Output path for the saved PNG file.
+    cpi_values : list or np.array or None
+        Optional list of CPI values. If None, synthetic data is generated.
+    spi_values : list or np.array or None
+        Optional list of SPI values. If None, synthetic data is generated.
+    alert_threshold : float
+        Threshold below which values trigger alert markers.
+    """
+
+    # --- Data generation or input ---
+    if cpi_values is None or spi_values is None:
+        np.random.seed(seed)
+        x = np.arange(1, periods + 1)
+        cpi = 1.0 - np.abs(np.random.normal(0, 0.03, size=periods)).clip(0, 0.12)
+        spi = 1.0 - np.abs(np.random.normal(0, 0.04, size=periods)).clip(0, 0.15)
+    else:
+        cpi = np.asarray(cpi_values, dtype=float)
+        spi = np.asarray(spi_values, dtype=float)
+        x = np.arange(1, len(cpi) + 1)
+
+    # --- Performance summary ---
+    avg_cpi = float(np.mean(cpi))
+    avg_spi = float(np.mean(spi))
+    cpi_alerts = int(np.sum(cpi < alert_threshold))
+    spi_alerts = int(np.sum(spi < alert_threshold))
+
+    # --- Plot setup ---
+    fig, ax = plt.subplots(figsize=(10, 6))
+
+    ax.plot(x, cpi, marker='o', label='CPI (Cost Performance Index)', linewidth=2)
+    ax.plot(x, spi, marker='s', label='SPI (Schedule Performance Index)', linewidth=2)
+
+    # Threshold lines
+    ax.axhline(1.00, linestyle='--', linewidth=1, label='Baseline (1.00)')
+    ax.axhline(alert_threshold, linestyle=':', linewidth=1, label=f'Alert Threshold ({alert_threshold:.2f})')
+
+    # Alert markers
+    for xi, yi in zip(x, cpi):
+        if yi < alert_threshold:
+            ax.annotate('⚠', (xi, yi), xytext=(0, 10), textcoords='offset points',
+                        ha='center', fontsize=10)
+    for xi, yi in zip(x, spi):
+        if yi < alert_threshold:
+            ax.annotate('⚠', (xi, yi), xytext=(0, -15), textcoords='offset points',
+                        ha='center', fontsize=10)
+
+    # Performance summary box
+    summary = (
+        f"Average CPI: {avg_cpi:.2f}\n"
+        f"Average SPI: {avg_spi:.2f}\n"
+        f"CPI alerts (<{alert_threshold:.2f}): {cpi_alerts}\n"
+        f"SPI alerts (<{alert_threshold:.2f}): {spi_alerts}"
+    )
+    ax.text(1.02, 0.5, summary, transform=ax.transAxes, va='center',
+            bbox=dict(boxstyle='round', pad=0.5))
+
+    # Axis and layout
+    ax.set_title('Cost & Schedule Performance Monitoring – MSc Gabriela Leon')
+    ax.set_xlabel('Project Period')
+    ax.set_ylabel('Performance Index')
+    ax.set_xticks(x)
+    ax.set_ylim(0.85, 1.05)
+    ax.grid(True, linestyle='--', alpha=0.5)
+    ax.legend(loc='lower left', fontsize=9)
+
+    # Personal watermark
+    fig.text(0.99, 0.01, 'GL – MSc Gabriela Leon', ha='right', va='bottom',
+             alpha=0.4, style='italic')
+
+    plt.tight_layout()
+    plt.savefig(out_path, dpi=200, bbox_inches='tight')
+    return out_path
+
+# Example usage with synthetic data
+ai_assisted_cost_control_chart()
